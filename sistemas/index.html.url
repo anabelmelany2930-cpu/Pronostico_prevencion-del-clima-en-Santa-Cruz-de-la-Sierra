@@ -1,0 +1,1129 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { MapPin, AlertTriangle, Calendar, Sun, CloudSun, CloudRain, CloudLightning, Droplets, Thermometer, Wind, Zap, Car, Map, Home, ChevronDown, ChevronUp, TrendingUp, TrendingDown, Cloudy, Umbrella, Phone, BookOpen, Shield, AlertCircle, Bell } from 'lucide-react';
+
+const App = () => {
+  const [activeSection, setActiveSection] = useState('clima');
+  const [selectedDay, setSelectedDay] = useState('Lunes');
+  const [currentHourIndex, setCurrentHourIndex] = useState(7);
+  const [notificationPermission, setNotificationPermission] = useState('default');
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertMessage, setAlertMessage] = useState('');
+  // Referencias para el desplazamiento suave
+  const climaRef = useRef(null);
+  const prevencionRef = useRef(null);
+  const leyesRef = useRef(null);
+  const municipiosRef = useRef(null);
+  const inundacionesRef = useRef(null);
+  const carreterasRef = useRef(null);
+  const humedadRef = useRef(null);
+
+  // Datos del clima para la semana (10-16 de noviembre de 2025)
+  const semanaData = [
+    { dia: 'Lunes', fecha: '10/11/25', clima: '⛅', min: 22, max: 30, condicion: 'Parcialmente nublado', precipitacion: 20 },
+    { dia: 'Martes', fecha: '11/11/25', clima: '🌤️', min: 23, max: 31, condicion: 'Mayormente soleado', precipitacion: 10 },
+    { dia: 'Miércoles', fecha: '12/11/25', clima: '☀️', min: 24, max: 33, condicion: 'Soleado', precipitacion: 5 },
+    { dia: 'Jueves', fecha: '13/11/25', clima: '⛅', min: 23, max: 30, condicion: 'Parcialmente nublado', precipitacion: 30 },
+    { dia: 'Viernes', fecha: '14/11/25', clima: '⛈️', min: 21, max: 28, condicion: 'Tormentas eléctricas', precipitacion: 85 },
+    { dia: 'Sábado', fecha: '15/11/25', clima: '🌧️', min: 20, max: 26, condicion: 'Lluvias', precipitacion: 70 },
+    { dia: 'Domingo', fecha: '16/11/25', clima: '🌥️', min: 22, max: 27, condicion: 'Nublado', precipitacion: 40 }
+  ];
+
+  // Datos por hora para el lunes 10/11/25
+  const horasData = [
+    { hora: '00:00', temp: 23, clima: '🌙', humedad: 82, viento: 8 },
+    { hora: '02:00', temp: 22, clima: '🌙', humedad: 85, viento: 6 },
+    { hora: '04:00', temp: 22, clima: '🌙', humedad: 86, viento: 5 },
+    { hora: '06:00', temp: 23, clima: '🌤️', humedad: 80, viento: 7 },
+    { hora: '08:00', temp: 26, clima: '☀️', humedad: 72, viento: 10 },
+    { hora: '10:00', temp: 28, clima: '☀️', humedad: 65, viento: 12 },
+    { hora: '12:00', temp: 30, clima: '☀️', humedad: 60, viento: 15 },
+    { hora: '14:00', temp: 29, clima: '⛅', humedad: 62, viento: 14 },
+    { hora: '16:00', temp: 27, clima: '⛅', humedad: 68, viento: 12 },
+    { hora: '18:00', temp: 25, clima: '🌥️', humedad: 75, viento: 10 },
+    { hora: '20:00', temp: 24, clima: '🌥️', humedad: 80, viento: 8 },
+    { hora: '22:00', temp: 23, clima: '🌙', humedad: 83, viento: 7 }
+  ];
+
+  // Datos para el gráfico de humedad semanal
+  const humedadSemanal = [
+    { dia: 'Lunes', humedad: 78, descripcion: 'Alta humedad matutina' },
+    { dia: 'Martes', humedad: 65, descripcion: 'Humedad moderada' },
+    { dia: 'Miércoles', humedad: 58, descripcion: 'Humedad baja' },
+    { dia: 'Jueves', humedad: 72, descripcion: 'Humedad en aumento' },
+    { dia: 'Viernes', humedad: 88, descripcion: 'Alta humedad, lluvias' },
+    { dia: 'Sábado', humedad: 92, descripcion: 'Muy alta humedad' },
+    { dia: 'Domingo', humedad: 85, descripcion: 'Humedad persistente' }
+  ];
+
+  // Datos para el gráfico de tiempo
+  const graficoData = [
+    { hora: '06:00', temp: 23, humedad: 80, precipitacion: 0 },
+    { hora: '08:00', temp: 26, humedad: 72, precipitacion: 0 },
+    { hora: '10:00', temp: 28, humedad: 65, precipitacion: 5 },
+    { hora: '12:00', temp: 30, humedad: 60, precipitacion: 10 },
+    { hora: '14:00', temp: 29, humedad: 62, precipitacion: 15 },
+    { hora: '16:00', temp: 27, humedad: 68, precipitacion: 20 },
+    { hora: '18:00', temp: 25, humedad: 75, precipitacion: 25 },
+    { hora: '20:00', temp: 24, humedad: 80, precipitacion: 15 },
+    { hora: '22:00', temp: 23, humedad: 83, precipitacion: 5 }
+  ];
+
+  // Navegación suave
+  const scrollToRef = (ref) => {
+    if (ref.current) {
+      ref.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleNavigation = (section) => {
+    setActiveSection(section);
+    if (section === 'clima') {
+      scrollToRef(climaRef);
+    } else if (section === 'prevencion') {
+      scrollToRef(prevencionRef);
+    } else if (section === 'leyes') {
+      scrollToRef(leyesRef);
+    }
+  };
+
+  const handleSectionClick = (ref) => {
+    scrollToRef(ref);
+  };
+
+  // Solicitar permiso para notificaciones al cargar
+  useEffect(() => {
+    if ('Notification' in window) {
+      setNotificationPermission(Notification.permission);
+    }
+  }, []);
+
+  // Función para hacer llamadas telefónicas
+  const makeCall = (number) => {
+    window.location.href = `tel:${number}`;
+  };
+
+  // Función para mostrar alertas
+  const showAlertNotification = (message) => {
+    // Primero intentar con notificaciones del navegador
+    if (notificationPermission === 'granted') {
+      new Notification('⚠️ Alerta Meteorológica', {
+        body: message,
+        icon: 'https://placehold.co/100x100/059669/white?text=⚠️',
+        badge: 'https://placehold.co/32x32/059669/white?text=⚠️'
+      });
+    } else if (notificationPermission === 'default') {
+      // Solicitar permiso
+      Notification.requestPermission().then(permission => {
+        setNotificationPermission(permission);
+        if (permission === 'granted') {
+          new Notification('⚠️ Alerta Meteorológica', {
+            body: message,
+            icon: 'https://placehold.co/100x100/059669/white?text=⚠️',
+            badge: 'https://placehold.co/32x32/059669/white?text=⚠️'
+          });
+        } else {
+          // Usar alerta en la página
+          setAlertMessage(message);
+          setShowAlert(true);
+          setTimeout(() => setShowAlert(false), 5000);
+        }
+      });
+    } else {
+      // Usar alerta en la página
+      setAlertMessage(message);
+      setShowAlert(true);
+      setTimeout(() => setShowAlert(false), 5000);
+    }
+    // Reproducir sonido de alerta
+    const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFe3Z0cnN0dnh6fX+Bg4WGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vbz8O7u7e7v8PHy8/T19vf4+frQ8Pn59vb......');
+    audio.play().catch(e => console.log('Audio play failed:', e));
+  };
+
+  // Función para verificar días con lluvia intensa
+  const checkHeavyRain = (dia) => {
+    const diaData = semanaData.find(d => d.dia === dia);
+    if (diaData && diaData.precipitacion > 60) {
+      const message = `⚠️ ALERTA: ${diaData.dia} ${diaData.fecha} se esperan ${diaData.condicion.toLowerCase()} con ${diaData.precipitacion}% de probabilidad de lluvia. Tome precauciones.`;
+      showAlertNotification(message);
+    }
+  };
+
+  // Datos de leyes ambientales
+  const leyesAmbientales = [
+    {
+      titulo: 'Ley N° 1333 - Ley del Medio Ambiente',
+      articulos: [
+        {
+          numero: 'Artículo 99',
+          texto: 'Queda prohibida la quema de residuos sólidos en áreas urbanas y periurbanas.',
+          sancion: 'Multa de 1 a 500 días de salario mínimo nacional y/o arresto de 1 a 30 días.',
+          imagen: 'https://placehold.co/300x200/e53e3e/white?text=Quema+de+Residuos'
+        },
+        {
+          numero: 'Artículo 100',
+          texto: 'Queda prohibida la quema de pastizales y bosques sin autorización previa.',
+          sancion: 'Multa de 100 a 1000 días de salario mínimo nacional y/o prisión de 1 a 4 años.',
+          imagen: 'https://placehold.co/300x200/e53e3e/white?text=Quema+de+Bosques'
+        }
+      ]
+    },
+    {
+      titulo: 'Constitución Política del Estado - Artículo 343',
+      articulos: [
+        {
+          numero: 'Párrafo I',
+          texto: 'Toda persona tiene derecho a vivir en un medio ambiente sano y protegido para el ejercicio de los derechos humanos.',
+          sancion: 'Responsabilidad del Estado para garantizar este derecho.',
+          imagen: 'https://placehold.co/300x200/38a169/white?text=Derecho+Ambiental'
+        },
+        {
+          numero: 'Párrafo II',
+          texto: 'El Estado protegerá el medio ambiente y la biodiversidad, y velará por el uso sostenible de los recursos naturales.',
+          sancion: 'Responsabilidad del Estado y de los ciudadanos.',
+          imagen: 'https://placehold.co/300x200/38a169/white?text=Protección+Biodiversidad'
+        }
+      ]
+    },
+    {
+      titulo: 'Ley N° 755 - Ley de Gestión Integral de Residuos',
+      articulos: [
+        {
+          numero: 'Artículo 32',
+          texto: 'Prohíbe el abandono, vertido o disposición final de residuos sólidos en lugares no autorizados.',
+          sancion: 'Multa de 50 a 500 días de salario mínimo nacional.',
+          imagen: 'https://placehold.co/300x200/dd6b20/white?text=Residuos+No+Autorizados'
+        },
+        {
+          numero: 'Artículo 33',
+          texto: 'Establece la responsabilidad de los generadores de residuos peligrosos por su manejo seguro.',
+          sancion: 'Multa de 100 a 1000 días de salario mínimo nacional y/o prisión de 1 a 3 años.',
+          imagen: 'https://placehold.co/300x200/dd6b20/white?text=Residuos+Peligrosos'
+        }
+      ]
+    }
+  ];
+
+  // Datos de zonas de riesgo por inundaciones
+  const zonasRiesgo = [
+    { nombre: 'Plan 3.000', riesgo: 'Alto', detalles: 'Suelo arcilloso, drenaje insuficiente, zonas bajas' },
+    { nombre: 'Barrio Urubó', riesgo: 'Alto', detalles: 'Cercanía al río Grande, áreas ribereñas' },
+    { nombre: 'Villa Primero de Mayo', riesgo: 'Alto', detalles: 'Zona de relleno, suelo inestable' },
+    { nombre: 'Barrio San Antonio', riesgo: 'Medio-Alto', detalles: 'Sistema de alcantarillado antiguo' },
+    { nombre: 'Pampa de la Isla', riesgo: 'Medio-Alto', detalles: 'Proximidad al río Piraí' },
+    { nombre: 'Barrio El Torno', riesgo: 'Medio', detalles: 'Zonas con pendientes moderadas' },
+    { nombre: 'Barrio 1º de Agosto', riesgo: 'Medio-Bajo', detalles: 'Drenaje mejorado en últimos años' }
+  ];
+
+  // Datos de prevención de clima extremo
+  const prevencionExtremo = [
+    {
+      tipo: 'Tormentas Eléctricas',
+      icono: <Zap className="w-6 h-6" />,
+      color: 'from-orange-500 to-red-600',
+      medidas: [
+        'Evita usar aparatos electrónicos conectados a la corriente',
+        'No te refugies bajo árboles aislados',
+        'Permanece en interiores y alejado de ventanas',
+        'Si estás en campo abierto, agáchate con los pies juntos',
+        'No uses teléfonos con cable'
+      ]
+    },
+    {
+      tipo: 'Inundaciones',
+      icono: <Umbrella className="w-6 h-6" />,
+      color: 'from-blue-500 to-cyan-600',
+      medidas: [
+        'Mantén una mochila de emergencia lista',
+        'Conoce las rutas de evacuación de tu zona',
+        'Eleva los muebles y enseres importantes',
+        'Apaga la energía eléctrica si hay riesgo de contacto con agua',
+        'Evita cruzar corrientes de agua, incluso si parecen poco profundas'
+      ]
+    }
+  ];
+
+  // Consecuencias de la humedad
+  const consecuenciasHumedad = [
+    {
+      nivel: 'Bajo (0-30%)',
+      color: 'from-yellow-500 to-orange-500',
+      riesgo: 'Alto',
+      descripcion: 'Riesgo de sequedad, irritación en la piel y vías respiratorias. Puede aumentar la electricidad estática.',
+      icono: <Thermometer className="w-6 h-6" />
+    },
+    {
+      nivel: 'Moderado (31-60%)',
+      color: 'from-emerald-500 to-teal-500',
+      riesgo: 'Medio',
+      descripcion: 'Condiciones óptimas para la mayoría de las actividades. Mayor comodidad térmica.',
+      icono: <Droplets className="w-6 h-6" />
+    },
+    {
+      nivel: 'Alto (61-80%)',
+      color: 'from-blue-500 to-cyan-500',
+      riesgo: 'Medio-Alto',
+      descripcion: 'Sensación de bochorno, mayor transpiración, posibilidad de formación de moho.',
+      icono: <CloudRain className="w-6 h-6" />
+    },
+    {
+      nivel: 'Muy Alto (>80%)',
+      color: 'from-red-500 to-purple-600',
+      riesgo: 'Alto',
+      descripcion: 'Alta probabilidad de lluvia, sensación de sofocamiento, proliferación de hongos y bacterias.',
+      icono: <Zap className="w-6 h-6" />
+    }
+  ];
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-emerald-50 to-emerald-100 text-emerald-900">
+      {/* Alerta emergente */}
+      {showAlert && (
+        <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 bg-red-600 text-white px-6 py-4 rounded-lg shadow-xl animate-pulse flex items-center gap-3">
+          <AlertCircle className="w-6 h-6 flex-shrink-0" />
+          <div>
+            <div className="font-bold">⚠️ ALERTA METEOROLÓGICA</div>
+            <div className="text-sm">{alertMessage}</div>
+          </div>
+          <button 
+            onClick={() => setShowAlert(false)}
+            className="ml-4 text-white hover:text-gray-200"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      {/* Navegación superior */}
+      <div className="bg-emerald-700 text-white sticky top-0 z-40 shadow-lg">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="flex flex-wrap justify-center gap-2 md:gap-8 py-3">
+            <button 
+              onClick={() => handleNavigation('clima')}
+              className={`px-4 py-2 rounded-full font-medium transition-all ${
+                activeSection === 'clima' 
+                  ? 'bg-emerald-800 shadow-md' 
+                  : 'bg-emerald-600 hover:bg-emerald-600/90'
+              }`}
+            >
+              El Clima
+            </button>
+            <button 
+              onClick={() => handleNavigation('prevencion')}
+              className={`px-4 py-2 rounded-full font-medium transition-all ${
+                activeSection === 'prevencion' 
+                  ? 'bg-emerald-800 shadow-md' 
+                  : 'bg-emerald-600 hover:bg-emerald-600/90'
+              }`}
+            >
+              Prevención
+            </button>
+            <button 
+              onClick={() => handleNavigation('leyes')}
+              className={`px-4 py-2 rounded-full font-medium transition-all ${
+                activeSection === 'leyes' 
+                  ? 'bg-emerald-800 shadow-md' 
+                  : 'bg-emerald-600 hover:bg-emerald-600/90'
+              }`}
+            >
+              Leyes
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        {/* Sección de Clima */}
+        <div ref={climaRef} className="mb-12">
+          {/* Encabezado con fecha */}
+          <div className="text-center mb-8">
+            <h1 className="text-3xl md:text-4xl font-bold text-emerald-800 mb-2">
+              Pronóstico del Clima en Santa Cruz
+            </h1>
+            <p className="text-xl text-emerald-700">
+              Lunes, 10 de Noviembre de 2025
+            </p>
+          </div>
+
+          {/* Opciones principales */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+            <div 
+              onClick={() => handleSectionClick(municipiosRef)}
+              className="bg-white rounded-xl p-5 text-center shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer border border-emerald-200"
+            >
+              <div className="text-4xl mb-3 text-emerald-600">
+                <MapPin className="w-12 h-12 mx-auto" />
+              </div>
+              <h3 className="text-xl font-bold mb-2 text-emerald-800">Clima por Municipios</h3>
+              <p className="text-emerald-700 text-sm">Consulta el pronóstico detallado para cada municipio</p>
+            </div>
+            <div 
+              onClick={() => handleSectionClick(inundacionesRef)}
+              className="bg-white rounded-xl p-5 text-center shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer border border-emerald-200"
+            >
+              <div className="text-4xl mb-3 text-emerald-600">
+                <Zap className="w-12 h-12 mx-auto" />
+              </div>
+              <h3 className="text-xl font-bold mb-2 text-emerald-800">Riesgo de Inundaciones</h3>
+              <p className="text-emerald-700 text-sm">Zonas peligrosas y recomendaciones</p>
+            </div>
+            <div 
+              onClick={() => handleSectionClick(carreterasRef)}
+              className="bg-white rounded-xl p-5 text-center shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer border border-emerald-200"
+            >
+              <div className="text-4xl mb-3 text-emerald-600">
+                <Car className="w-12 h-12 mx-auto" />
+              </div>
+              <h3 className="text-xl font-bold mb-2 text-emerald-800">Carreteras Peligrosas</h3>
+              <p className="text-emerald-700 text-sm">Condiciones y nivel de riesgo</p>
+            </div>
+            <div 
+              onClick={() => handleSectionClick(humedadRef)}
+              className="bg-white rounded-xl p-5 text-center shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer border border-emerald-200"
+            >
+              <div className="text-4xl mb-3 text-emerald-600">
+                <Droplets className="w-12 h-12 mx-auto" />
+              </div>
+              <h3 className="text-xl font-bold mb-2 text-emerald-800">Nivel de Humedad</h3>
+              <p className="text-emerald-700 text-sm">Pronóstico por horas</p>
+            </div>
+          </div>
+
+          {/* Pronóstico por hora para el lunes 10/11/25 */}
+          <div className="bg-white rounded-2xl p-6 mb-8 shadow-lg border border-emerald-200">
+            <h2 className="text-2xl font-bold text-emerald-800 mb-4">Pronóstico por Hora - Lunes, 10/11/25</h2>
+            <div className="overflow-x-auto pb-4">
+              <div className="flex gap-2 min-w-max">
+                {horasData.map((hour, index) => (
+                  <div 
+                    key={index}
+                    className={`bg-emerald-50 rounded-lg p-3 min-w-[70px] text-center border ${
+                      index === currentHourIndex ? 'border-emerald-500 bg-emerald-100' : 'border-emerald-100'
+                    }`}
+                    onClick={() => setCurrentHourIndex(index)}
+                  >
+                    <div className="font-medium text-emerald-800 text-sm">{hour.hora}</div>
+                    <div className="text-2xl my-1">{hour.clima}</div>
+                    <div className="font-bold text-emerald-900">{hour.temp}°C</div>
+                    <div className="text-xs text-emerald-700 mt-1">{hour.humedad}%</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            {/* Detalle de la hora seleccionada */}
+            <div className="mt-6 bg-emerald-50 rounded-xl p-4 border border-emerald-200">
+              <div className="flex flex-wrap items-center justify-center gap-6">
+                <div className="text-center">
+                  <div className="text-4xl mb-1">{horasData[currentHourIndex].clima}</div>
+                  <div className="font-bold text-emerald-800">{horasData[currentHourIndex].hora}</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-emerald-900">{horasData[currentHourIndex].temp}°C</div>
+                  <div className="text-emerald-700">Temperatura</div>
+                </div>
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-1">
+                    <Droplets className="w-5 h-5 text-emerald-700" />
+                    <span className="font-bold text-emerald-800">{horasData[currentHourIndex].humedad}%</span>
+                  </div>
+                  <div className="text-emerald-700">Humedad</div>
+                </div>
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-1">
+                    <Wind className="w-5 h-5 text-emerald-700" />
+                    <span className="font-bold text-emerald-800">{horasData[currentHourIndex].viento} km/h</span>
+                  </div>
+                  <div className="text-emerald-700">Viento</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Pronóstico por días de la semana */}
+          <div className="bg-white rounded-2xl p-6 mb-8 shadow-lg border border-emerald-200">
+            <h2 className="text-2xl font-bold text-emerald-800 mb-4">Pronóstico de la Semana</h2>
+            <div className="grid grid-cols-1 md:grid-cols-7 gap-2">
+              {semanaData.map((dia, index) => (
+                <div 
+                  key={index}
+                  onClick={() => {
+                    setSelectedDay(dia.dia);
+                    if (dia.precipitacion > 60) {
+                      checkHeavyRain(dia.dia);
+                    }
+                  }}
+                  className={`bg-emerald-50 rounded-lg p-3 text-center cursor-pointer border ${
+                    selectedDay === dia.dia 
+                      ? 'border-emerald-500 bg-emerald-100' 
+                      : 'border-emerald-100 hover:bg-emerald-100'
+                  } ${
+                    dia.precipitacion > 60 ? 'ring-2 ring-red-500 ring-offset-2' : ''
+                  }`}
+                >
+                  <div className="font-medium text-emerald-800">{dia.dia}</div>
+                  <div className="text-xs text-emerald-600 mb-1">{dia.fecha.substring(0,5)}</div>
+                  <div className="text-2xl my-1">{dia.clima}</div>
+                  <div className="text-sm">
+                    <span className="font-bold text-emerald-900">{dia.min}°</span>
+                    <span className="text-emerald-500">/</span>
+                    <span className="font-bold text-emerald-900">{dia.max}°</span>
+                  </div>
+                  {dia.precipitacion > 0 && (
+                    <div className={`text-xs mt-1 ${
+                      dia.precipitacion > 60 ? 'text-red-600 font-bold' : 'text-emerald-700'
+                    }`}>
+                      {dia.precipitacion}%
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            {/* Detalle del día seleccionado */}
+            <div className="mt-6 bg-emerald-50 rounded-xl p-4 border border-emerald-200">
+              {semanaData.find(d => d.dia === selectedDay) && (
+                <>
+                  <div className="flex flex-wrap items-center justify-center gap-6 mb-4">
+                    <div className="text-center">
+                      <div className="text-4xl mb-1">{semanaData.find(d => d.dia === selectedDay).clima}</div>
+                      <div className="font-bold text-emerald-800">{selectedDay}, {semanaData.find(d => d.dia === selectedDay).fecha}</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-3xl font-bold text-emerald-900">
+                        {semanaData.find(d => d.dia === selectedDay).min}° / {semanaData.find(d => d.dia === selectedDay).max}°
+                      </div>
+                      <div className="text-emerald-700">Temperatura</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="flex items-center justify-center gap-1">
+                        <CloudRain className="w-5 h-5 text-emerald-700" />
+                        <span className={`font-bold ${
+                          semanaData.find(d => d.dia === selectedDay).precipitacion > 60 
+                            ? 'text-red-600' 
+                            : 'text-emerald-800'
+                        }`}>
+                          {semanaData.find(d => d.dia === selectedDay).precipitacion}%
+                        </span>
+                      </div>
+                      <div className="text-emerald-700">Prob. lluvia</div>
+                    </div>
+                  </div>
+                  <div className="text-center text-emerald-700">
+                    {semanaData.find(d => d.dia === selectedDay).condicion}
+                  </div>
+                  {semanaData.find(d => d.dia === selectedDay).precipitacion > 60 && (
+                    <div className="mt-4 p-3 bg-red-100 border border-red-300 rounded-lg text-red-800 text-center">
+                      <div className="flex items-center justify-center gap-2">
+                        <Bell className="w-5 h-5" />
+                        <span className="font-bold">ALERTA: Alta probabilidad de lluvias intensas</span>
+                      </div>
+                      <button 
+                        onClick={() => checkHeavyRain(selectedDay)}
+                        className="mt-2 bg-red-600 text-white py-1 px-3 rounded-md hover:bg-red-700 transition-colors flex items-center gap-1 mx-auto"
+                      >
+                        <Bell className="w-4 h-4" />
+                        Activar Alerta
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Gráfico de tiempo */}
+          <div className="bg-white rounded-2xl p-6 mb-8 shadow-lg border border-emerald-200">
+            <h2 className="text-2xl font-bold text-emerald-800 mb-4">Gráfico de Tiempo - Lunes, 10/11/25</h2>
+            <div className="overflow-x-auto">
+              <div className="min-w-max">
+                {/* Eje Y - Temperatura */}
+                <div className="flex">
+                  <div className="w-10 text-right pr-2 text-sm text-emerald-700">
+                    <div>32°</div>
+                    <div className="mt-8">28°</div>
+                    <div className="mt-8">24°</div>
+                    <div className="mt-8">20°</div>
+                  </div>
+                  <div className="flex-1 relative">
+                    {/* Líneas de referencia */}
+                    <div className="absolute top-0 left-0 right-0 h-0.5 bg-emerald-200"></div>
+                    <div className="absolute top-1/4 left-0 right-0 h-0.5 bg-emerald-100"></div>
+                    <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-emerald-100"></div>
+                    <div className="absolute top-3/4 left-0 right-0 h-0.5 bg-emerald-100"></div>
+                    {/* Gráfico de temperatura */}
+                    <svg className="w-full h-48" viewBox="0 0 800 160">
+                      {/* Área bajo la curva de temperatura */}
+                      <path 
+                        d="M40,120 L80,100 L120,80 L160,60 L200,70 L240,85 L280,100 L320,110 L360,120 L400,125 L440,130 L760,140 L760,160 L40,160 Z" 
+                        fill="url(#tempGradient)" 
+                        opacity="0.3" 
+                      />
+                      {/* Línea de temperatura */}
+                      <path 
+                        d="M40,120 L80,100 L120,80 L160,60 L200,70 L240,85 L280,100 L320,110 L360,120 L400,125 L440,130 L760,140" 
+                        stroke="#059669" 
+                        strokeWidth="3" 
+                        fill="none" 
+                      />
+                      {/* Puntos de temperatura */}
+                      {graficoData.map((_, i) => (
+                        <circle 
+                          key={`temp-${i}`} 
+                          cx={40 + i * 80} 
+                          cy={140 - (graficoData[i].temp - 20) * 2} 
+                          r="4" 
+                          fill="#059669" 
+                        />
+                      ))}
+                      {/* Área bajo la curva de precipitación */}
+                      <path 
+                        d="M40,160 L80,160 L120,160 L160,160 L200,155 L240,150 L280,145 L320,140 L360,135 L400,140 L440,145 L760,155 L760,160 L40,160 Z" 
+                        fill="url(#precipGradient)" 
+                        opacity="0.4" 
+                      />
+                      {/* Línea de precipitación */}
+                      <path 
+                        d="M40,160 L80,160 L120,160 L160,160 L200,155 L240,150 L280,145 L320,140 L360,135 L400,140 L440,145 L760,155" 
+                        stroke="#0891b2" 
+                        strokeWidth="2" 
+                        fill="none" 
+                        strokeDasharray="5,5" 
+                      />
+                      {/* Definiciones de gradientes */}
+                      <defs>
+                        <linearGradient id="tempGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stopColor="#059669" stopOpacity="0.5" />
+                          <stop offset="100%" stopColor="#059669" stopOpacity="0" />
+                        </linearGradient>
+                        <linearGradient id="precipGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stopColor="#0891b2" stopOpacity="0.5" />
+                          <stop offset="100%" stopColor="#0891b2" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                    {/* Eje X - Horas */}
+                    <div className="flex justify-between mt-2">
+                      {graficoData.map((_, i) => (
+                        <div key={`hour-${i}`} className="w-20 text-center text-sm text-emerald-700">
+                          {graficoData[i].hora}
+                        </div>
+                      ))}
+                    </div>
+                    {/* Leyenda */}
+                    <div className="flex justify-center gap-6 mt-4">
+                      <div className="flex items-center gap-2">
+                        <div className="w-4 h-4 bg-emerald-600 rounded"></div>
+                        <span className="text-sm text-emerald-700">Temperatura (°C)</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="w-4 h-4 bg-cyan-500 rounded"></div>
+                        <span className="text-sm text-emerald-700">Precipitación (%)</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Droplets className="w-4 h-4 text-emerald-500" />
+                        <span className="text-sm text-emerald-700">Humedad (%)</span>
+                      </div>
+                    </div>
+                    {/* Valores de humedad debajo del gráfico */}
+                    <div className="flex justify-between mt-2">
+                      {graficoData.map((data, i) => (
+                        <div key={`hum-${i}`} className="w-20 text-center">
+                          <div className="text-xs text-emerald-600">{data.humedad}%</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Secciones específicas con referencias */}
+        <div className="space-y-8 mb-12">
+          {/* Municipios */}
+          <div ref={municipiosRef} className="bg-white rounded-2xl p-6 shadow-lg border border-emerald-200">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-emerald-800">
+                Clima por Municipios
+              </h2>
+              <button 
+                onClick={() => scrollToRef(climaRef)}
+                className="flex items-center gap-1 text-emerald-700 hover:text-emerald-900"
+              >
+                Volver arriba <ChevronUp className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {[
+                { nombre: 'Santa Cruz', clima: '⛅', temperatura: '28°C', detalle: 'Parcialmente nublado' },
+                { nombre: 'Warnes', clima: '🌤️', temperatura: '29°C', detalle: 'Mayormente soleado' },
+                { nombre: 'Montero', clima: '🌧️', temperatura: '27°C', detalle: 'Lluvias dispersas' },
+                { nombre: 'Yapacaní', clima: '⛈️', temperatura: '26°C', detalle: 'Tormentas eléctricas' },
+                { nombre: 'San José', clima: '⛅', temperatura: '28°C', detalle: 'Parcialmente nublado' },
+                { nombre: 'Puerto Suárez', clima: '🌥️', temperatura: '25°C', detalle: 'Nublado' }
+              ].map((municipio, index) => (
+                <div 
+                  key={index}
+                  className="bg-emerald-50 rounded-xl p-4 border border-emerald-100 hover:bg-emerald-100 transition-colors"
+                >
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <div className="font-bold text-lg text-emerald-800">{municipio.nombre}</div>
+                      <div className="text-emerald-700 text-sm">{municipio.detalle}</div>
+                    </div>
+                    <div className="text-3xl">{municipio.clima}</div>
+                  </div>
+                  <div className="mt-2 text-xl font-bold text-emerald-900">{municipio.temperatura}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Inundaciones */}
+          <div ref={inundacionesRef} className="bg-white rounded-2xl p-6 shadow-lg border border-emerald-200">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-emerald-800">
+                Riesgo de Inundaciones
+              </h2>
+              <button 
+                onClick={() => scrollToRef(climaRef)}
+                className="flex items-center gap-1 text-emerald-700 hover:text-emerald-900"
+              >
+                Volver arriba <ChevronUp className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div>
+                <h3 className="text-xl font-bold text-emerald-800 mb-4">Zonas de Alto Riesgo</h3>
+                <div className="space-y-3">
+                  {zonasRiesgo.map((zona, index) => (
+                    <div key={index} className="border-l-4 border-emerald-500 pl-4 py-2 bg-emerald-50 rounded-r">
+                      <div className="flex justify-between">
+                        <span className="font-bold text-emerald-800">{zona.nombre}</span>
+                        <span className={`px-2 py-1 rounded text-xs font-bold ${
+                          zona.riesgo === 'Alto' ? 'bg-red-500 text-white' : 
+                          zona.riesgo === 'Medio-Alto' ? 'bg-orange-500 text-white' : 
+                          zona.riesgo === 'Medio' ? 'bg-yellow-500 text-gray-800' : 'bg-green-500 text-white'
+                        }`}>
+                          {zona.riesgo}
+                        </span>
+                      </div>
+                      <p className="text-emerald-700 text-sm mt-1">{zona.detalles}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-emerald-800 mb-4">Recomendaciones</h3>
+                <div className="bg-emerald-50 rounded-xl p-5 border border-emerald-200">
+                  <ul className="space-y-3">
+                    <li className="flex items-start">
+                      <span className="text-emerald-600 mr-2">•</span>
+                      <span className="text-emerald-700">Evita caminar o conducir por zonas inundadas. Solo 15 cm de agua en movimiento pueden derribarte.</span>
+                    </li>
+                    <li className="flex items-start">
+                      <span className="text-emerald-600 mr-2">•</span>
+                      <span className="text-emerald-700">Mantén un kit de emergencia listo con agua, alimentos no perecederos y medicamentos.</span>
+                    </li>
+                    <li className="flex items-start">
+                      <span className="text-emerald-600 mr-2">•</span>
+                      <span className="text-emerald-700">Conoce las rutas de evacuación de tu barrio y los refugios temporales designados.</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Carreteras Peligrosas */}
+          <div ref={carreterasRef} className="bg-white rounded-2xl p-6 shadow-lg border border-emerald-200">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-emerald-800">
+                Carreteras Peligrosas en Temporada de Lluvias
+              </h2>
+              <button 
+                onClick={() => scrollToRef(climaRef)}
+                className="flex items-center gap-1 text-emerald-700 hover:text-emerald-900"
+              >
+                Volver arriba <ChevronUp className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-max">
+                <thead>
+                  <tr className="bg-emerald-100">
+                    <th className="p-3 text-left text-emerald-800 font-bold">Carretera</th>
+                    <th className="p-3 text-center text-emerald-800 font-bold">Nivel de Peligro</th>
+                    <th className="p-3 text-left text-emerald-800 font-bold">Condiciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    { nombre: 'Santa Cruz - Cochabamba', peligro: 85, condiciones: 'Pendientes pronunciadas, posibilidad de derrumbes' },
+                    { nombre: 'Santa Cruz - Trinidad', peligro: 92, condiciones: 'Carretera sinuosa, zonas propensas a inundaciones' },
+                    { nombre: 'Anillo Periférico Sur', peligro: 88, condiciones: 'Saturación frecuente, desbordamiento de canales' }
+                  ].map((carretera, index) => (
+                    <tr key={index} className="border-b border-emerald-100 hover:bg-emerald-50">
+                      <td className="p-3 font-medium text-emerald-800">{carretera.nombre}</td>
+                      <td className="p-3">
+                        <div className="flex items-center">
+                          <div className="w-24 bg-emerald-200 rounded-full h-2.5 mr-2">
+                            <div 
+                              className={`h-2.5 rounded-full ${
+                                carretera.peligro > 80 ? 'bg-red-500' : 
+                                carretera.peligro > 60 ? 'bg-orange-500' : 'bg-yellow-500'
+                              }`} 
+                              style={{ width: `${carretera.peligro}%` }}
+                            ></div>
+                          </div>
+                          <span className={`font-bold ${
+                            carretera.peligro > 80 ? 'text-red-600' : 
+                            carretera.peligro > 60 ? 'text-orange-600' : 'text-yellow-600'
+                          }`}>
+                            {carretera.peligro}%
+                          </span>
+                        </div>
+                      </td>
+                      <td className="p-3 text-emerald-700">{carretera.condiciones}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Humedad */}
+          <div ref={humedadRef} className="bg-white rounded-2xl p-6 shadow-lg border border-emerald-200">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-emerald-800">
+                Gráfico de Humedad Semanal
+              </h2>
+              <button 
+                onClick={() => scrollToRef(climaRef)}
+                className="flex items-center gap-1 text-emerald-700 hover:text-emerald-900"
+              >
+                Volver arriba <ChevronUp className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="overflow-x-auto">
+              <div className="min-w-max">
+                {/* Eje Y - Humedad */}
+                <div className="flex">
+                  <div className="w-10 text-right pr-2 text-sm text-emerald-700">
+                    <div>100%</div>
+                    <div className="mt-8">80%</div>
+                    <div className="mt-8">60%</div>
+                    <div className="mt-8">40%</div>
+                    <div className="mt-8">20%</div>
+                    <div className="mt-8">0%</div>
+                  </div>
+                  <div className="flex-1 relative">
+                    {/* Líneas de referencia */}
+                    <div className="absolute top-0 left-0 right-0 h-0.5 bg-emerald-200"></div>
+                    <div className="absolute top-1/5 left-0 right-0 h-0.5 bg-emerald-100"></div>
+                    <div className="absolute top-2/5 left-0 right-0 h-0.5 bg-emerald-100"></div>
+                    <div className="absolute top-3/5 left-0 right-0 h-0.5 bg-emerald-100"></div>
+                    <div className="absolute top-4/5 left-0 right-0 h-0.5 bg-emerald-100"></div>
+                    <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-200"></div>
+                    {/* Gráfico de humedad */}
+                    <svg className="w-full h-64" viewBox="0 0 700 240">
+                      {/* Área bajo la curva de humedad */}
+                      <path 
+                        d="M40,40 L120,70 L200,100 L280,80 L360,20 L440,10 L520,20 L600,40 L600,240 L40,240 Z" 
+                        fill="url(#humedadGradient)" 
+                        opacity="0.4" 
+                      />
+                      {/* Línea de humedad */}
+                      <path 
+                        d="M40,40 L120,70 L200,100 L280,80 L360,20 L440,10 L520,20 L600,40" 
+                        stroke="#059669" 
+                        strokeWidth="3" 
+                        fill="none" 
+                      />
+                      {/* Puntos de humedad */}
+                      {humedadSemanal.map((_, i) => (
+                        <circle 
+                          key={`hum-${i}`} 
+                          cx={40 + i * 80} 
+                          cy={240 - (humedadSemanal[i].humedad * 2)} 
+                          r="5" 
+                          fill="#059669" 
+                        />
+                      ))}
+                      {/* Definiciones de gradientes */}
+                      <defs>
+                        <linearGradient id="humedadGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stopColor="#059669" stopOpacity="0.5" />
+                          <stop offset="100%" stopColor="#059669" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                    {/* Eje X - Días */}
+                    <div className="flex justify-between mt-2">
+                      {humedadSemanal.map((dia, i) => (
+                        <div key={`dia-${i}`} className="w-20 text-center text-sm text-emerald-700">
+                          {dia.dia}
+                        </div>
+                      ))}
+                    </div>
+                    {/* Leyenda */}
+                    <div className="flex justify-center gap-6 mt-4">
+                      <div className="flex items-center gap-2">
+                        <div className="w-4 h-4 bg-emerald-600 rounded"></div>
+                        <span className="text-sm text-emerald-700">Humedad (%)</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {/* Descripción de la humedad */}
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {humedadSemanal.map((dia, index) => (
+                <div key={index} className="bg-emerald-50 rounded-lg p-4 border border-emerald-100">
+                  <div className="font-bold text-emerald-800">{dia.dia}</div>
+                  <div className="text-2xl font-bold text-emerald-900 mt-1">{dia.humedad}%</div>
+                  <div className="text-emerald-700 text-sm mt-1">{dia.descripcion}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Sección de Consecuencias de la Humedad */}
+        <div className="bg-white rounded-2xl p-6 mb-12 shadow-lg border border-emerald-200">
+          <h2 className="text-2xl font-bold text-emerald-800 mb-6 text-center">Consecuencias de la Humedad</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {consecuenciasHumedad.map((nivel, index) => (
+              <div 
+                key={index} 
+                className={`rounded-2xl p-6 text-white shadow-lg bg-gradient-to-r ${nivel.color}`}
+              >
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="bg-white/20 p-3 rounded-full">
+                    {nivel.icono}
+                  </div>
+                  <h3 className="text-xl font-bold">{nivel.nivel}</h3>
+                </div>
+                <div className="mb-3">
+                  <span className="font-bold">Riesgo:</span> 
+                  <span className={`ml-2 font-bold ${
+                    nivel.riesgo === 'Alto' ? 'text-red-200' : 
+                    nivel.riesgo === 'Medio-Alto' ? 'text-yellow-200' : 
+                    nivel.riesgo === 'Medio' ? 'text-blue-200' : 'text-green-200'
+                  }`}>
+                    {nivel.riesgo}
+                  </span>
+                </div>
+                <p className="text-sm">{nivel.descripcion}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Sección de Prevención */}
+        <div ref={prevencionRef} className="mb-12">
+          <div className="text-center mb-8">
+            <h1 className="text-3xl md:text-4xl font-bold text-emerald-800 mb-2">
+              Prevención ante Clima Extremo
+            </h1>
+            <p className="text-xl text-emerald-700">
+              Medidas de seguridad para eventos climáticos en Santa Cruz
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {prevencionExtremo.map((item, index) => (
+              <div 
+                key={index} 
+                className={`rounded-2xl p-6 text-white shadow-lg ${
+                  index % 2 === 0 ? 'bg-gradient-to-r' : 'bg-gradient-to-l'
+                } ${item.color}`}
+              >
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="bg-white/20 p-3 rounded-full">
+                    {item.icono}
+                  </div>
+                  <h3 className="text-xl font-bold">{item.tipo}</h3>
+                </div>
+                <ul className="space-y-3">
+                  {item.medidas.map((medida, i) => (
+                    <li key={i} className="flex items-start">
+                      <span className="text-white mr-2">•</span>
+                      <span>{medida}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <div className="mt-8 bg-white rounded-2xl p-6 shadow-lg border border-emerald-200">
+            <h2 className="text-2xl font-bold text-emerald-800 mb-4">Plan de Emergencia Familiar</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="bg-emerald-50 p-4 rounded-lg">
+                <h3 className="font-bold text-emerald-800 flex items-center gap-2 mb-3">
+                  <Map className="w-5 h-5" />
+                  Rutas de Evacuación
+                </h3>
+                <ul className="space-y-2 text-emerald-700 text-sm">
+                  <li>• Identifica al menos 2 rutas de salida de tu hogar</li>
+                  <li>• Conoce los refugios temporales de tu zona</li>
+                </ul>
+              </div>
+              <div className="bg-emerald-50 p-4 rounded-lg">
+                <h3 className="font-bold text-emerald-800 flex items-center gap-2 mb-3">
+                  <Home className="w-5 h-5" />
+                  Kit de Emergencia
+                </h3>
+                <ul className="space-y-2 text-emerald-700 text-sm">
+                  <li>• Agua potable (3 litros por persona/día)</li>
+                  <li>• Alimentos no perecederos</li>
+                  <li>• Medicamentos esenciales</li>
+                </ul>
+              </div>
+              <div className="bg-emerald-50 p-4 rounded-lg">
+                <h3 className="font-bold text-emerald-800 flex items-center gap-2 mb-3">
+                  <Bell className="w-5 h-5" />
+                  Alertas Tempranas
+                </h3>
+                <ul className="space-y-2 text-emerald-700 text-sm">
+                  <li>• Registra este sitio en tus favoritos</li>
+                  <li>• Activa las notificaciones para alertas</li>
+                  <li>• Comparte con familiares y vecinos</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div className="mt-6 text-center">
+            <button 
+              onClick={() => scrollToRef(climaRef)}
+              className="flex items-center gap-1 bg-emerald-600 text-white py-3 px-6 rounded-full hover:bg-emerald-700 transition-colors mx-auto"
+            >
+              Volver a El Clima <ChevronUp className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Sección de Leyes */}
+        <div ref={leyesRef} className="mb-12">
+          <div className="text-center mb-8">
+            <h1 className="text-3xl md:text-4xl font-bold text-emerald-800 mb-2">
+              Marco Legal Ambiental
+            </h1>
+            <p className="text-xl text-emerald-700">
+              Leyes y sanciones contra la contaminación y quemas en Bolivia
+            </p>
+          </div>
+          <div className="space-y-8">
+            {leyesAmbientales.map((ley, index) => (
+              <div key={index} className="bg-white rounded-2xl p-6 shadow-lg border border-emerald-200">
+                <h2 className="text-2xl font-bold text-emerald-800 mb-6 flex items-center gap-2">
+                  <BookOpen className="w-6 h-6" />
+                  {ley.titulo}
+                </h2>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {ley.articulos.map((articulo, i) => (
+                    <div key={i} className="border border-emerald-100 rounded-xl overflow-hidden">
+                      <div className="p-4 bg-emerald-50">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Shield className="w-5 h-5 text-emerald-700" />
+                          <span className="font-bold text-emerald-800">{articulo.numero}</span>
+                        </div>
+                        <p className="text-emerald-700 mb-3">{articulo.texto}</p>
+                        <div className="bg-red-100 p-3 rounded-lg">
+                          <div className="font-bold text-red-800">Sanción:</div>
+                          <p className="text-red-700 text-sm">{articulo.sancion}</p>
+                        </div>
+                      </div>
+                      <div className="h-48 bg-gray-100 flex items-center justify-center">
+                        <img 
+                          src={articulo.imagen} 
+                          alt="Referencia legal" 
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-6 text-center">
+            <button 
+              onClick={() => scrollToRef(climaRef)}
+              className="flex items-center gap-1 bg-emerald-600 text-white py-3 px-6 rounded-full hover:bg-emerald-700 transition-colors mx-auto"
+            >
+              Volver a El Clima <ChevronUp className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Contactos de emergencia */}
+        <div className="bg-gradient-to-r from-emerald-700 to-emerald-800 text-white rounded-2xl p-6 text-center">
+          <h2 className="text-2xl font-bold mb-4">Contactos de Emergencia</h2>
+          <p className="mb-6 opacity-90">En caso de emergencia, toca los botones para llamar directamente:</p>
+          <div className="flex flex-wrap justify-center gap-4">
+            <div 
+              onClick={() => makeCall('110')}
+              className="bg-emerald-900 bg-opacity-30 p-4 rounded-xl min-w-[160px] cursor-pointer hover:bg-opacity-50 transition-all hover:scale-105"
+            >
+              <div className="text-3xl mb-2">🚨</div>
+              <h4 className="font-bold mb-1">Policía Nacional</h4>
+              <p className="text-xl font-bold flex items-center justify-center gap-1">
+                110
+                <Phone className="w-4 h-4" />
+              </p>
+            </div>
+            <div 
+              onClick={() => makeCall('119')}
+              className="bg-emerald-900 bg-opacity-30 p-4 rounded-xl min-w-[160px] cursor-pointer hover:bg-opacity-50 transition-all hover:scale-105"
+            >
+              <div className="text-3xl mb-2">🚒</div>
+              <h4 className="font-bold mb-1">Bomberos</h4>
+              <p className="text-xl font-bold flex items-center justify-center gap-1">
+                119
+                <Phone className="w-4 h-4" />
+              </p>
+            </div>
+            <div 
+              onClick={() => makeCall('192')}
+              className="bg-emerald-900 bg-opacity-30 p-4 rounded-xl min-w-[160px] cursor-pointer hover:bg-opacity-50 transition-all hover:scale-105"
+            >
+              <div className="text-3xl mb-2">🏥</div>
+              <h4 className="font-bold mb-1">SAMU</h4>
+              <p className="text-xl font-bold flex items-center justify-center gap-1">
+                192
+                <Phone className="w-4 h-4" />
+              </p>
+            </div>
+            <div 
+              onClick={() => makeCall('114')}
+              className="bg-emerald-900 bg-opacity-30 p-4 rounded-xl min-w-[160px] cursor-pointer hover:bg-opacity-50 transition-all hover:scale-105"
+            >
+              <div className="text-3xl mb-2">💧</div>
+              <h4 className="font-bold mb-1">Protección Civil</h4>
+              <p className="text-xl font-bold flex items-center justify-center gap-1">
+                114
+                <Phone className="w-4 h-4" />
+              </p>
+            </div>
+          </div>
+          <div className="mt-6 text-sm opacity-80">
+            Al tocar los botones, se iniciará automáticamente una llamada desde su dispositivo móvil.
+          </div>
+        </div>
+      </div>
+
+      <style jsx>{`
+        @keyframes pulse {
+          0% { transform: scale(1); }
+          50% { transform: scale(1.05); }
+          100% { transform: scale(1); }
+        }
+        .animate-pulse {
+          animation: pulse 2s infinite;
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default App;
